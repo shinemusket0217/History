@@ -62,14 +62,17 @@
   .row button {
     font: inherit; cursor: pointer; color: var(--ink);
     background: transparent; border: 0; border-radius: 0;
-    padding: 16px 4px 14px; text-align: center;
+    padding: 14px 14px; text-align: left;
+    display: flex; align-items: center; gap: 12px;
     -webkit-tap-highlight-color: transparent;
   }
+  .row button::after { content: "⌄"; margin-left: auto; font-size: 18px; color: var(--ink-faint); line-height: 1; transform: translateY(-4px); }
+  .row button.on::after { transform: rotate(180deg) translateY(-4px); color: #cfc9bf; }
   .row button:hover { background: #ece9e2; }
   .row button.on { background: #2b2824; color: #fff; }
   .row button.on .n { color: #cfc9bf; }
-  .row .y { display: block; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .row .n { display: block; font-size: 12.5px; color: var(--ink-faint); margin-top: 2px; }
+  .row .y { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row .n { display: block; font-size: 13px; color: var(--ink-faint); }
 
   /* 연도를 누르면 그 줄 바로 아래 펼쳐지는 설명 */
   .panel { background: #fff; border-bottom: 1.5px solid #2b2824; padding: 6px 18px 12px; }
@@ -259,8 +262,8 @@
   let current = null;
   let cols = 0;
 
-  // 화면 너비에 따라 한 줄에 3칸(폰) / 5칸(넓은 화면)
-  function colCount() { return window.matchMedia("(min-width: 640px)").matches ? 5 : 3; }
+  // 한 줄에 연도 하나
+  function colCount() { return 1; }
 
   function renderGrid() {
     cols = colCount();
@@ -282,8 +285,7 @@
 
   function panelHTML(y) {
     const list = yearMap[y];
-    return "<div class='panel'><div class='panel-head'><h3>" + y + "년<small>" + list.length +
-      "개 사건</small></h3><button class='panel-close' aria-label='닫기'>✕</button></div>" +
+    return "<div class='panel'>" +
       list.map(function (e, i) {
         const w = whenLabel(e, y);
         return "<div class='ev'><div class='num'>" + (i + 1) + "</div><div>" +
