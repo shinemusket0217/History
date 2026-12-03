@@ -20,6 +20,12 @@
   }
   /* 가운데 정렬된 칸의 바탕색을 화면 양옆 끝까지 */
   .bleed { box-shadow: 0 0 0 100vmax var(--bleed); clip-path: inset(0 -100vmax); background: var(--bleed); }
+  /* 탭 줄·도구 줄 아래 얇은 회색 선 (화면 양옆 끝까지) */
+  nav.tabs::after, .toolbar::after {
+    content: ""; position: absolute; left: -100vmax; right: -100vmax; bottom: 0;
+    height: 1px; background: #d9d3c7;
+  }
+  nav.tabs a { position: relative; z-index: 1; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
