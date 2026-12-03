@@ -84,8 +84,11 @@
   /* ---------- 사건 순서 (교과서 연표 스타일, 정권별로 줄 색이 바뀜) ---------- */
   .toolbar {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
-    padding: 2px 0 12px; margin-bottom: 22px;
+    padding: 12px 0; margin: -20px 0 22px;
     border-bottom: 1px solid var(--rule);
+    /* 탭처럼 내려도 위에 붙어 있게 (탭 줄 바로 아래) */
+    position: sticky; top: var(--nav-h, 56px); z-index: 4;
+    background: var(--paper);
   }
   .toolbar label { font-size: 13.5px; color: var(--ink-soft); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 
@@ -399,6 +402,13 @@
     document.querySelectorAll("nav.tabs a").forEach(function (a) { a.classList.toggle("on", a.dataset.view === name); });
   }
   window.addEventListener("hashchange", route);
+
+  // 탭 줄 높이를 재서 도구 줄이 그 바로 아래에 붙게
+  function setNavH() {
+    document.documentElement.style.setProperty("--nav-h", document.querySelector("nav.tabs").offsetHeight + "px");
+  }
+  window.addEventListener("resize", setNavH);
+  setNavH();
   route();
 })();
 </script>
