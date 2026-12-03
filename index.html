@@ -177,6 +177,7 @@
   .btn { display: block; width: 100%; padding: 14px; font-size: 16px; }
   .quiz-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--ink-faint); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
   .quiz-top b { color: var(--ink-strong); }
+  .quiz-exit { font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; margin-left: 12px; padding: 4px 10px; border: 1.5px solid var(--black); border-radius: 0; background: transparent; color: var(--ink-strong); }
   .quiz-bar { height: 4px; background: var(--rule); margin-bottom: 26px; }
   .quiz-bar i { display: block; height: 100%; background: var(--black); }
   .quiz-q { font-size: 24px; font-weight: 800; color: var(--ink-strong); letter-spacing: -0.02em; margin: 0 0 6px; }
@@ -534,7 +535,7 @@
 
   function topBar() {
     const n = quiz.list.length;
-    return "<div class='quiz-top'><span><b>" + (quiz.i + 1) + "</b> / " + n + "</span><span>정답 <b>" + quiz.right + "</b></span></div>" +
+    return "<div class='quiz-top'><span><b>" + (quiz.i + 1) + "</b> / " + n + "</span><span>정답 <b>" + quiz.right + "</b><button class='quiz-exit' data-act='home'>나가기</button></span></div>" +
       "<div class='quiz-bar'><i style='width:" + (quiz.i / n * 100) + "%'></i></div>";
   }
 
