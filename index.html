@@ -94,7 +94,7 @@
   .era:first-child::before { top: 6px; border-radius: 7px 7px 0 0; }
   .era:last-child::before { bottom: 6px; border-radius: 0 0 7px 7px; }
   /* 정권 이름표는 줄 색이 바뀌는 지점에 걸치게 */
-  .era-head { position: relative; padding: 0 0 12px 54px; margin-top: -16px; }
+  .era-head { position: relative; z-index: 1; padding: 0 0 12px 4px; margin-top: -16px; }
   .era:first-child .era-head { margin-top: 0; padding-top: 6px; }
   .era-head b {
     display: inline-block; font-size: 15px; font-weight: 800; color: var(--ink-strong);
@@ -160,7 +160,6 @@
     .tl > li.nodate .t { padding-top: 3px; }
     .tl .d { font-size: 16px; line-height: 22px; padding-top: 4px; }
     .tl .t { font-size: 16.5px; line-height: 1.4; margin-top: 3px; }
-    .era-head { padding-left: 50px; }
   }
 </style>
 </head>
@@ -319,12 +318,18 @@
     return "rgb(" + [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v * (1 - amt)); }).join(",") + ")";
   }
 
+  // 줄 색을 종이색 쪽으로 섞은 옅은 색 (이름표 바탕, 불투명)
+  function tint(hex, amt) {
+    const n = parseInt(hex.slice(1), 16), paper = [247, 246, 242];
+    return "rgb(" + [n >> 16, (n >> 8) & 255, n & 255].map(function (v, i) { return Math.round(v + (paper[i] - v) * amt); }).join(",") + ")";
+  }
+
   const sorted = ALL.slice().sort(byKey);
   const byEra = ERAS.map(function () { return []; });
   sorted.forEach(function (e) { byEra[eraOf(e.k)].push(e); });
   document.getElementById("order-list").innerHTML = ERAS.map(function (era, i) {
     if (!byEra[i].length) return "";
-    return "<div class='era' style='--c:" + era[3] + ";--c-dark:" + darken(era[3], 0.22) + ";--c-soft:" + era[3] + "2e'>" +
+    return "<div class='era' style='--c:" + era[3] + ";--c-dark:" + darken(era[3], 0.22) + ";--c-soft:" + tint(era[3], 0.82) + "'>" +
       "<div class='era-head'><b>" + esc(era[1]) + "</b><span>" + esc(era[2]) + "</span></div>" +
       timeline(byEra[i]) + "</div>";
   }).join("");
