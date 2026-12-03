@@ -110,12 +110,12 @@
   .tl > li::before {
     content: ""; position: absolute; left: 4px; top: 0;
     width: 31px; height: 31px; border-radius: 50%;
-    background: #fff; border: 5px solid var(--node);
+    background: #fff; border: 5px solid var(--c-dark, var(--node));
     box-sizing: border-box;
   }
   /* 주요 포인트: 원 강조 */
   .tl > li.key::before {
-    background: radial-gradient(circle, #fff 0 4px, var(--node) 4.5px 8px, #fff 8.5px);
+    background: radial-gradient(circle, #fff 0 4px, var(--c-dark, var(--node)) 4.5px 8px, #fff 8.5px);
   }
   .tl > li.key .d, .tl > li.key .k { font-weight: 700; color: var(--ink-strong); }
   .tl .d {
@@ -297,12 +297,18 @@
     }).join("") + "</ol>";
   }
 
+  // 정권 줄 색보다 살짝 진한 색 (원 테두리용)
+  function darken(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    return "rgb(" + [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v * (1 - amt)); }).join(",") + ")";
+  }
+
   const sorted = ALL.slice().sort(byKey);
   const byEra = ERAS.map(function () { return []; });
   sorted.forEach(function (e) { byEra[eraOf(e.k)].push(e); });
   document.getElementById("order-list").innerHTML = ERAS.map(function (era, i) {
     if (!byEra[i].length) return "";
-    return "<div class='era' style='--c:" + era[3] + ";--c-soft:" + era[3] + "2e'>" +
+    return "<div class='era' style='--c:" + era[3] + ";--c-dark:" + darken(era[3], 0.22) + ";--c-soft:" + era[3] + "2e'>" +
       "<div class='era-head'><b>" + esc(era[1]) + "</b><span>" + esc(era[2]) + "</span></div>" +
       timeline(byEra[i]) + "</div>";
   }).join("");
