@@ -77,7 +77,8 @@
   .ev .when { font-size: 13px; font-weight: 700; color: var(--node); font-variant-numeric: tabular-nums; }
   .ev .when.found { color: var(--ink-faint); font-weight: 600; }
   .ev .what { font-size: 16px; font-weight: 600; }
-  .ev ul { margin: 4px 0 0; padding: 0; list-style: none; color: var(--ink-soft); font-size: 14.5px; }
+  .ev ul { display: none; margin: 4px 0 0; padding: 0; list-style: none; color: var(--ink-soft); font-size: 14.5px; }
+  .show-sub .ev ul { display: block; }
   .panel-foot { font-size: 12px; color: var(--ink-faint); padding-top: 4px; }
 
   /* ---------- 사건 순서 (교과서 연표 스타일, 정권별로 줄 색이 바뀜) ---------- */
@@ -166,12 +167,15 @@
   </nav>
 
   <section class="view" id="view-years">
+    <div class="toolbar">
+      <label><input type="checkbox" class="toggle-sub"> 세부 내용 보기</label>
+    </div>
     <div id="year-grid"></div>
   </section>
 
   <section class="view" id="view-order">
     <div class="toolbar">
-      <label><input type="checkbox" id="toggle-sub"> 세부 내용 보기</label>
+      <label><input type="checkbox" class="toggle-sub"> 세부 내용 보기</label>
     </div>
     <div id="order-list"></div>
   </section>
@@ -313,8 +317,15 @@
       timeline(byEra[i]) + "</div>";
   }).join("");
 
-  document.getElementById("toggle-sub").addEventListener("change", function () {
-    document.getElementById("view-order").classList.toggle("show-sub", this.checked);
+  // 세부 내용 보기: 연도별·사건 순서 공통, 기본은 꺼짐
+  const subBoxes = document.querySelectorAll(".toggle-sub");
+  subBoxes.forEach(function (box) {
+    box.checked = false;
+    box.addEventListener("change", function () {
+      const on = this.checked;
+      subBoxes.forEach(function (b) { b.checked = on; });
+      document.body.classList.toggle("show-sub", on);
+    });
   });
 
   /* ---------- 부록 ---------- */
