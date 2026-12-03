@@ -165,6 +165,46 @@
   .hide-event .tl .t:not(.reveal) .k { color: transparent; background: #e2ddd3; width: 11em; max-width: 100%; overflow: hidden; white-space: nowrap; }
   .hide-event .tl .t:not(.reveal) .sub { display: none; }
 
+  /* ---------- 퀴즈 ---------- */
+  .quiz-start { padding: 10px 0; }
+  .quiz-start p { color: var(--ink-soft); font-size: 15px; margin: 0 0 18px; }
+  .quiz-opts { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .quiz-opts button, .btn {
+    font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+    padding: 10px 16px; border: 1.5px solid var(--black); border-radius: 0; background: transparent; color: var(--ink-strong);
+  }
+  .quiz-opts button.on, .btn.primary { background: var(--black); color: #fff; }
+  .btn { display: block; width: 100%; padding: 14px; font-size: 16px; }
+  .quiz-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--ink-faint); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .quiz-top b { color: var(--ink-strong); }
+  .quiz-bar { height: 4px; background: var(--rule); margin-bottom: 26px; }
+  .quiz-bar i { display: block; height: 100%; background: var(--black); }
+  .quiz-q { font-size: 24px; font-weight: 800; color: var(--ink-strong); letter-spacing: -0.02em; margin: 0 0 6px; }
+  .quiz-hint { font-size: 14px; color: var(--ink-faint); margin: 0 0 22px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .choices button {
+    font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums;
+    padding: 18px 0; border: 1.5px solid var(--black); border-radius: 0; background: #fff; color: var(--ink-strong);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .choices button:disabled { cursor: default; }
+  .choices button.right { background: #2f7d54; border-color: #2f7d54; color: #fff; opacity: 1; }
+  .choices button.wrong { background: #b0413a; border-color: #b0413a; color: #fff; opacity: 1; }
+  .choices button.dim { opacity: .4; }
+  .quiz-ans { background: #fff; border-left: 4px solid var(--black); padding: 12px 16px; margin-bottom: 18px; }
+  .quiz-ans .r { font-weight: 800; font-size: 16px; }
+  .quiz-ans .r.ok { color: #2f7d54; }
+  .quiz-ans .r.no { color: #b0413a; }
+  .quiz-ans .dt { font-size: 15px; color: var(--ink); margin-top: 2px; }
+  .quiz-ans ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--ink-soft); }
+  .quiz-ans ul li::before { content: "- "; }
+  .quiz-score { font-size: 44px; font-weight: 800; color: var(--ink-strong); margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+  .quiz-wrong { margin: 22px 0; border-top: 1.5px solid var(--black); }
+  .quiz-wrong div { padding: 10px 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 6.5em 1fr; gap: 10px; font-size: 15px; }
+  .quiz-wrong b { font-variant-numeric: tabular-nums; color: var(--node); }
+  .quiz-end .btn + .btn { margin-top: 8px; }
+  .quiz-start, .quiz-top { margin-top: 6px; }
+
   /* ---------- 부록 ---------- */
   /* 부록 표: 화면 양옆까지 꽉 차게, 모서리 각지게 */
   table {
@@ -205,6 +245,7 @@
   <nav class="tabs bleed">
     <a href="#years" data-view="years">연도별</a>
     <a href="#order" data-view="order">사건 순서</a>
+    <a href="#quiz" data-view="quiz">퀴즈</a>
     <a href="#appendix" data-view="appendix">부록</a>
   </nav>
 
@@ -222,6 +263,10 @@
       <label><input type="checkbox" id="hide-event"> 사건 가리기</label>
     </div>
     <div id="order-list"></div>
+  </section>
+
+  <section class="view" id="view-quiz">
+    <div id="quiz"></div>
   </section>
 
   <section class="view" id="view-appendix">
@@ -394,6 +439,106 @@
     });
   });
 
+  /* ---------- 퀴즈: 사건 보고 연도 4지선다 ---------- */
+  // 교재에 날짜가 있는 사건만 (찾아서 넣은 사건, 1972~1981처럼 여러 해에 걸친 사건은 뺌)
+  const QUIZ_POOL = ALL.filter(function (e) { return !e.found && !/^\d{4}~\d{4}/.test(e.d); });
+  const quizEl = document.getElementById("quiz");
+  const MIN_Y = +years[0], MAX_Y = +years[years.length - 1];
+  let quiz = null;
+  let quizCount = 10;
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function answerYear(e) { return +e.d.slice(0, 4); }
+  // 오답 3개는 정답 근처(±1~5년) 연도에서 고른다
+  function makeChoices(y) {
+    const near = [];
+    for (let k = -5; k <= 5; k++) if (k && y + k >= MIN_Y - 2 && y + k <= MAX_Y + 2) near.push(y + k);
+    return shuffle(shuffle(near).slice(0, 3).concat([y]));
+  }
+
+  function quizStartScreen() {
+    quiz = null;
+    quizEl.innerHTML = "<div class='quiz-start'>" +
+      "<p>사건을 보고 일어난 연도를 4개 중에서 고르세요. 교재에 날짜가 나온 사건 " + QUIZ_POOL.length + "개에서 무작위로 나와요.</p>" +
+      "<div class='quiz-opts'>" + [10, 20, 30, 0].map(function (n) {
+        return "<button data-n='" + n + "'" + (n === quizCount ? " class='on'" : "") + ">" + (n ? n + "문제" : "전체") + "</button>";
+      }).join("") + "</div>" +
+      "<button class='btn primary' data-act='start'>시작</button></div>";
+  }
+
+  function startQuiz(list) {
+    quiz = { list: list, i: 0, right: 0, wrong: [], answered: false };
+    renderQ();
+  }
+
+  function renderQ() {
+    const e = quiz.list[quiz.i], y = answerYear(e);
+    if (!quiz.choices || quiz.choicesFor !== quiz.i) { quiz.choices = makeChoices(y); quiz.choicesFor = quiz.i; }
+    const n = quiz.list.length;
+    quizEl.innerHTML =
+      "<div class='quiz-top'><span><b>" + (quiz.i + 1) + "</b> / " + n + "</span><span>정답 <b>" + quiz.right + "</b></span></div>" +
+      "<div class='quiz-bar'><i style='width:" + (quiz.i / n * 100) + "%'></i></div>" +
+      "<p class='quiz-q'>" + esc(e.t) + "</p>" +
+      "<p class='quiz-hint'>몇 년에 일어났을까?</p>" +
+      "<div class='choices'>" + quiz.choices.map(function (c) {
+        return "<button data-y='" + c + "'>" + c + "</button>";
+      }).join("") + "</div><div id='quiz-after'></div>";
+  }
+
+  function answer(btn) {
+    if (quiz.answered) return;
+    quiz.answered = true;
+    const e = quiz.list[quiz.i], y = answerYear(e), pick = +btn.dataset.y, ok = pick === y;
+    if (ok) quiz.right++; else quiz.wrong.push(e);
+    quizEl.querySelectorAll(".choices button").forEach(function (b) {
+      b.disabled = true;
+      const v = +b.dataset.y;
+      if (v === y) b.classList.add("right");
+      else if (b === btn) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+    const last = quiz.i === quiz.list.length - 1;
+    document.getElementById("quiz-after").innerHTML =
+      "<div class='quiz-ans'><div class='r " + (ok ? "ok'>정답" : "no'>오답") + "</div>" +
+      "<div class='dt'>" + esc(e.d) + " · " + esc(e.t) + "</div>" +
+      (e.sub.length ? "<ul>" + e.sub.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+      "</div><button class='btn primary' data-act='next'>" + (last ? "결과 보기" : "다음") + "</button>";
+    quizEl.querySelector(".quiz-top span:last-child b").textContent = quiz.right;
+  }
+
+  function next() {
+    quiz.i++; quiz.answered = false;
+    if (quiz.i < quiz.list.length) { renderQ(); window.scrollTo(0, 0); return; }
+    const n = quiz.list.length;
+    quizEl.innerHTML = "<div class='quiz-end'>" +
+      "<div class='quiz-score'>" + quiz.right + " / " + n + "</div>" +
+      "<p class='quiz-hint'>" + (quiz.wrong.length ? "틀린 문제 " + quiz.wrong.length + "개" : "다 맞았어요!") + "</p>" +
+      (quiz.wrong.length ? "<div class='quiz-wrong'>" + quiz.wrong.map(function (e) {
+        return "<div><b>" + esc(e.d) + "</b><span>" + esc(e.t) + "</span></div>";
+      }).join("") + "</div>" : "") +
+      (quiz.wrong.length ? "<button class='btn primary' data-act='retry'>틀린 문제만 다시</button>" : "") +
+      "<button class='btn" + (quiz.wrong.length ? "" : " primary") + "' data-act='home'>처음으로</button></div>";
+    window.scrollTo(0, 0);
+  }
+
+  quizEl.addEventListener("click", function (ev) {
+    const opt = ev.target.closest(".quiz-opts button");
+    if (opt) { quizCount = +opt.dataset.n; quizStartScreen(); return; }
+    const ch = ev.target.closest(".choices button");
+    if (ch) { answer(ch); return; }
+    const act = ev.target.closest("[data-act]");
+    if (!act) return;
+    const a = act.dataset.act;
+    if (a === "start") { const l = shuffle(QUIZ_POOL.slice()); startQuiz(quizCount ? l.slice(0, quizCount) : l); }
+    else if (a === "next") next();
+    else if (a === "retry") startQuiz(shuffle(quiz.wrong.slice()));
+    else if (a === "home") quizStartScreen();
+  });
+  quizStartScreen();
+
   /* ---------- 부록 ---------- */
   document.getElementById("legend").innerHTML = ERAS.map(function (e) {
     return "<div><i style='background:" + e[3] + "'></i>" + esc(e[1]) + " <small>" + esc(e[2]) + "</small></div>";
@@ -409,7 +554,7 @@
   /* ---------- 탭 ---------- */
   function route() {
     const v = (location.hash || "#years").slice(1);
-    const name = ["years", "order", "appendix"].indexOf(v) >= 0 ? v : "years";
+    const name = ["years", "order", "quiz", "appendix"].indexOf(v) >= 0 ? v : "years";
     document.querySelectorAll("section.view").forEach(function (s) { s.classList.toggle("on", s.id === "view-" + name); });
     document.querySelectorAll("nav.tabs a").forEach(function (a) { a.classList.toggle("on", a.dataset.view === name); });
   }
