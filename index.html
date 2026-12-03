@@ -85,7 +85,7 @@
   .toolbar { display: flex; align-items: center; margin-bottom: 18px; }
   .toolbar label { font-size: 14px; color: var(--ink-soft); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 
-  .era { position: relative; padding-bottom: 6px; }
+  .era { position: relative; }
   .era::before {
     content: ""; position: absolute;
     left: 16px; top: 0; bottom: 0; width: 7px;
@@ -93,7 +93,9 @@
   }
   .era:first-child::before { top: 6px; border-radius: 7px 7px 0 0; }
   .era:last-child::before { bottom: 6px; border-radius: 0 0 7px 7px; }
-  .era-head { position: relative; padding: 14px 0 6px 54px; }
+  /* 정권 이름표는 줄 색이 바뀌는 지점에 걸치게 */
+  .era-head { position: relative; padding: 0 0 12px 54px; margin-top: -16px; }
+  .era:first-child .era-head { margin-top: 0; padding-top: 6px; }
   .era-head b {
     display: inline-block; font-size: 15px; font-weight: 800; color: var(--ink-strong);
     padding: 3px 12px; border-radius: 999px; background: var(--c-soft);
@@ -207,10 +209,12 @@
 <script>
 (function () {
   const ALL = [];
+  const usedKeys = new Set();
   SECTIONS.forEach(function (s) {
     s.events.forEach(function (e) {
       e.idx = ALL.length;
-      e.key = KEYS.has(e.k);
+      e.key = KEYS.has(e.k) && !usedKeys.has(e.k);   // 같은 날 사건이 여럿이면 첫 사건만 강조
+      if (e.key) usedKeys.add(e.k);
       ALL.push(e);
     });
   });
