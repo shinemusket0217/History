@@ -77,7 +77,7 @@
   .ev .when { font-size: 13px; font-weight: 700; color: var(--node); font-variant-numeric: tabular-nums; }
   .ev .when.found { color: var(--ink-faint); font-weight: 600; }
   .ev .what { font-size: 16px; font-weight: 600; }
-  .ev ul { margin: 4px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: 14px; }
+  .ev ul { margin: 4px 0 0; padding: 0; list-style: none; color: var(--ink-soft); font-size: 14.5px; }
   .panel-foot { font-size: 12px; color: var(--ink-faint); padding-top: 4px; }
 
   /* ---------- 사건 순서 (교과서 연표 스타일, 정권별로 줄 색이 바뀜) ---------- */
@@ -104,11 +104,11 @@
   .tl > li {
     position: relative;
     display: grid; grid-template-columns: 7.2em 1fr; gap: 0 14px;
-    padding: 9px 0 9px 54px;
-    min-height: 48px;
+    padding: 0 0 0 54px;
+    min-height: 58px;
   }
   .tl > li::before {
-    content: ""; position: absolute; left: 4px; top: 9px;
+    content: ""; position: absolute; left: 4px; top: 0;
     width: 31px; height: 31px; border-radius: 50%;
     background: #fff; border: 5px solid var(--node);
     box-sizing: border-box;
@@ -121,13 +121,13 @@
   .tl .d {
     font-size: 19px; font-weight: 600; color: #4b4741;
     font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
-    padding-top: 2px; white-space: nowrap;
+    line-height: 31px; white-space: nowrap;
   }
-  .tl .t { font-size: 19px; color: #4b4741; padding-top: 2px; }
-  .tl .t > div + div { margin-top: 4px; }
-  .tl > li.nodate { grid-template-columns: 1fr; }
-  .tl > li.nodate .d { display: none; }
-  .tl .sub { display: none; margin: 2px 0 0; padding: 0; list-style: none; font-size: 14.5px; color: var(--ink-soft); }
+  .tl .t { font-size: 19px; color: #4b4741; line-height: 31px; }
+  .tl .sub { line-height: 1.5; }
+  .tl > li.nodate .d { visibility: hidden; }
+  .tl .sub { display: none; margin: 2px 0 10px; padding: 0; list-style: none; font-size: 14.5px; color: var(--ink-soft); }
+  .tl .sub li::before, .ev ul li::before { content: "- "; }
   .show-sub .tl .sub { display: block; }
 
   /* ---------- 부록 ---------- */
@@ -144,9 +144,11 @@
 
   @media (max-width: 560px) {
     header.top h1 { font-size: 23px; }
-    .tl > li { grid-template-columns: 1fr; padding-left: 50px; }
-    .tl .d { font-size: 16px; }
-    .tl .t { font-size: 17px; }
+    .tl > li { grid-template-columns: 1fr; padding-left: 50px; min-height: 76px; }
+    .tl > li.nodate .d { display: none; }
+    .tl > li.nodate .t { padding-top: 3px; }
+    .tl .d { font-size: 16px; line-height: 31px; }
+    .tl .t { font-size: 16.5px; line-height: 1.45; }
     .era-head { padding-left: 50px; }
   }
 </style>
@@ -189,7 +191,7 @@
   </section>
 </div>
 
-<script src="data.js?v=1796295598"></script>
+<script src="data.js?v=1796296037"></script>
 <script>
 (function () {
   const ALL = [];
@@ -284,24 +286,14 @@
     return i;
   }
 
-  // 같은 날짜 표기가 이어지면 하나의 동그라미로 묶는다.
-  // 찾아서 넣은 사건(found)은 날짜 없이 순서만 보인다.
+  // 사건 하나에 동그라미 하나. 찾아서 넣은 사건(found)은 날짜 없이 순서만 보인다.
   function timeline(events) {
-    const groups = [];
-    events.forEach(function (e) {
-      const last = groups[groups.length - 1];
-      if (!e.found && last && !last.found && last.d === e.d) last.items.push(e);
-      else groups.push({ d: e.found ? "" : e.d, found: !!e.found, items: [e] });
-    });
-    return "<ol class='tl'>" + groups.map(function (g) {
-      const key = g.items.some(function (e) { return e.key; });
-      const cls = [g.d ? "" : "nodate", key ? "key" : ""].join(" ").trim();
-      return "<li" + (cls ? " class='" + cls + "'" : "") + "><div class='d'>" + esc(g.d) + "</div><div class='t'>" +
-        g.items.map(function (e) {
-          return "<div" + (e.key ? " class='k'" : "") + ">" + esc(e.t) +
-            (e.sub.length ? "<ul class='sub'>" + e.sub.map(function (s) { return "<li>· " + esc(s) + "</li>"; }).join("") + "</ul>" : "") +
-            "</div>";
-        }).join("") + "</div></li>";
+    return "<ol class='tl'>" + events.map(function (e) {
+      const cls = [e.found ? "nodate" : "", e.key ? "key" : ""].join(" ").trim();
+      return "<li" + (cls ? " class='" + cls + "'" : "") + "><div class='d'>" + (e.found ? "&nbsp;" : esc(e.d)) +
+        "</div><div class='t'><div class='k'>" + esc(e.t) + "</div>" +
+        (e.sub.length ? "<ul class='sub'>" + e.sub.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+        "</div></li>";
     }).join("") + "</ol>";
   }
 
