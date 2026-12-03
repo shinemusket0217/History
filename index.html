@@ -115,12 +115,9 @@
   }
   /* 주요 포인트: 원 강조 */
   .tl > li.key::before {
-    left: 1px; top: 6px; width: 37px; height: 37px;
-    border: 0;
-    background: radial-gradient(circle, #fff 0 6px, var(--black) 7px 12px, var(--c) 13px);
-    box-shadow: 0 0 0 3px var(--black);
+    background: radial-gradient(circle, #fff 0 4px, var(--node) 4.5px 8px, #fff 8.5px);
   }
-  .tl > li.key .d, .tl > li.key .k { font-weight: 800; color: var(--ink-strong); }
+  .tl > li.key .d, .tl > li.key .k { font-weight: 700; color: var(--ink-strong); }
   .tl .d {
     font-size: 19px; font-weight: 600; color: #4b4741;
     font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
