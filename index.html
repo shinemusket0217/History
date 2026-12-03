@@ -28,6 +28,8 @@
   nav.tabs a { position: relative; z-index: 1; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
+  /* 화면 양옆까지 칠한 바탕·선이 가로로 삐져나와 폰에서 화면이 축소되지 않게 */
+  html, body { overflow-x: clip; }
   body {
     margin: 0;
     background: var(--paper);
