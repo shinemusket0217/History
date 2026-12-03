@@ -85,25 +85,23 @@
   .toolbar { display: flex; align-items: center; margin-bottom: 18px; }
   .toolbar label { font-size: 14px; color: var(--ink-soft); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 
-  .era { position: relative; display: flow-root; }
+  /* 정권 구간. 줄 색은 이름표 가로 중심(위에서 15px)에서 바뀐다.
+     이름표와 위아래 원 사이 간격은 원끼리 간격과 같게 (--gap) */
+  .era { position: relative; display: flow-root; --gap: 27px; }
   .era::before {
     content: ""; position: absolute;
-    left: 16px; top: 0; bottom: 0; width: 7px;
+    left: 16px; top: 15px; bottom: -15px; width: 7px;
     background: var(--c);
   }
-  .era:first-child::before { top: 6px; border-radius: 7px 7px 0 0; }
   .era:last-child::before { bottom: 6px; border-radius: 0 0 7px 7px; }
-  /* 정권 이름표는 줄 색이 바뀌는 지점에 걸치게 */
-  /* 정권 이름표: 가로 중심이 줄 색이 바뀌는 지점에 오게 */
   .era-head {
     position: relative; z-index: 1;
     display: flex; align-items: center;
-    height: 30px; margin: -15px 0 12px; padding-left: 54px;
+    height: 30px; margin: 0 0 var(--gap); padding-left: 54px;
   }
-  .era:first-child .era-head { margin-top: 0; }
   .era-head b {
     display: inline-block; font-size: 15px; font-weight: 800; color: var(--ink-strong);
-    line-height: 24px; padding: 3px 12px; border-radius: 999px; background: var(--c-soft);
+    line-height: 24px; padding: 3px 12px; background: var(--c-soft);
     border-left: 4px solid var(--c);
   }
   .era-head span { margin-left: 8px; font-size: 13px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
@@ -138,6 +136,7 @@
   .tl .sub { display: none; margin: 2px 0 10px; padding: 0; list-style: none; font-size: 14.5px; color: var(--ink-soft); }
   .tl .sub li::before, .ev ul li::before { content: "- "; }
   .show-sub .tl .sub { display: block; }
+  .show-sub .tl > li { padding-bottom: 16px; }
 
   /* ---------- 부록 ---------- */
   /* 부록 표: 화면 양옆까지 꽉 차게, 모서리 각지게 */
@@ -164,6 +163,7 @@
     .tl > li.nodate .d { display: none; }
     .tl > li.nodate .t { padding-top: 3px; }
     .era-head { padding-left: 50px; }
+    .era { --gap: 53px; }
     .tl .d { font-size: 16px; line-height: 22px; padding-top: 4px; }
     .tl .t { font-size: 16.5px; line-height: 1.4; margin-top: 3px; }
   }
