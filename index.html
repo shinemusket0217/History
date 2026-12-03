@@ -204,6 +204,29 @@
   .quiz-wrong b { font-variant-numeric: tabular-nums; color: var(--node); }
   .quiz-end .btn + .btn { margin-top: 8px; }
   .quiz-start, .quiz-top { margin-top: 6px; }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .order-list { display: grid; gap: 8px; margin-bottom: 18px; }
+  .order-list button {
+    font: inherit; font-size: 17px; text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; border: 1.5px solid var(--black); border-radius: 0; background: #fff; color: var(--ink-strong);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .order-list button i {
+    flex: none; width: 30px; height: 30px; font-style: normal; font-weight: 800; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #c9c3b8; color: #fff;
+  }
+  .order-list button.picked i { background: var(--black); border-color: var(--black); }
+  .order-list button:disabled { cursor: default; }
+  .order-list button.right { border-color: #2f7d54; }
+  .order-list button.right i { background: #2f7d54; border-color: #2f7d54; }
+  .order-list button.wrong { border-color: #b0413a; }
+  .order-list button.wrong i { background: #b0413a; border-color: #b0413a; }
+  .order-ans { margin: 6px 0 0; padding-left: 20px; font-size: 15px; }
+  .order-ans li { padding: 2px 0; }
+  .order-ans b { color: var(--node); font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .quiz-wrong .order-ans { padding: 10px 0 10px 20px; margin: 0; border-bottom: 1px solid var(--rule); }
 
   /* ---------- 부록 ---------- */
   /* 부록 표: 화면 양옆까지 꽉 차게, 모서리 각지게 */
@@ -439,12 +462,13 @@
     });
   });
 
-  /* ---------- 퀴즈: 사건 보고 연도 4지선다 ---------- */
+  /* ---------- 퀴즈 ---------- */
   // 교재에 날짜가 있는 사건만 (찾아서 넣은 사건, 1972~1981처럼 여러 해에 걸친 사건은 뺌)
-  const QUIZ_POOL = ALL.filter(function (e) { return !e.found && !/^\d{4}~\d{4}/.test(e.d); });
+  const QUIZ_POOL = ALL.filter(function (e) { return !e.found && !/^\d{4}~\d{4}/.test(e.d); }).sort(byKey);
   const quizEl = document.getElementById("quiz");
   const MIN_Y = +years[0], MAX_Y = +years[years.length - 1];
   let quiz = null;
+  let quizMode = "year";   // year: 연도 4지선다, order: 4개 사건 순서 배열
   let quizCount = 10;
 
   function shuffle(a) {
@@ -459,28 +483,66 @@
     return shuffle(shuffle(near).slice(0, 3).concat([y]));
   }
 
+  // 교재 날짜 표기만으로 앞뒤가 확실한지 (연도만 같은 사건끼리는 순서 문제에 같이 안 냄)
+  function parts(d) { const m = d.match(/^(\d{4})(?:\.(\d+))?(?:\.(\d+))?/); return [+m[1], m[2] ? +m[2] : null, m[3] ? +m[3] : null]; }
+  function clearlyBefore(a, b) {
+    const x = parts(a.d), y = parts(b.d);
+    if (x[0] !== y[0]) return x[0] < y[0];
+    if (x[1] === null || y[1] === null) return false;
+    if (x[1] !== y[1]) return x[1] < y[1];
+    if (x[2] === null || y[2] === null) return false;
+    return x[2] < y[2];
+  }
+  // 가까운 사건 4개: 아무 사건에서 시작해 뒤로 가며 고르되, 처음과 끝이 6년 이내
+  function makeOrderSet() {
+    for (let tries = 0; tries < 200; tries++) {
+      let i = Math.floor(Math.random() * QUIZ_POOL.length);
+      const set = [QUIZ_POOL[i]];
+      while (set.length < 4 && ++i < QUIZ_POOL.length) {
+        const e = QUIZ_POOL[i];
+        if (Math.random() < 0.35) continue;                      // 가끔 건너뛰어 매번 다르게
+        if (!clearlyBefore(set[set.length - 1], e)) continue;
+        set.push(e);
+      }
+      if (set.length === 4 && answerYear(set[3]) - answerYear(set[0]) <= 6) return set;
+    }
+    return null;
+  }
+
   function quizStartScreen() {
     quiz = null;
+    const counts = quizMode === "year" ? [10, 20, 30, 0] : [5, 10, 20];
+    if (counts.indexOf(quizCount) < 0) quizCount = 10;
     quizEl.innerHTML = "<div class='quiz-start'>" +
-      "<p>사건을 보고 일어난 연도를 4개 중에서 고르세요. 교재에 날짜가 나온 사건 " + QUIZ_POOL.length + "개에서 무작위로 나와요.</p>" +
-      "<div class='quiz-opts'>" + [10, 20, 30, 0].map(function (n) {
+      "<div class='quiz-opts'>" +
+        "<button data-mode='year'" + (quizMode === "year" ? " class='on'" : "") + ">연도 맞히기</button>" +
+        "<button data-mode='order'" + (quizMode === "order" ? " class='on'" : "") + ">순서 배열</button>" +
+      "</div>" +
+      "<p>" + (quizMode === "year"
+        ? "사건을 보고 일어난 연도를 4개 중에서 고르세요. 교재에 날짜가 나온 사건 " + QUIZ_POOL.length + "개에서 무작위로 나와요."
+        : "가까운 시기의 사건 4개를 일어난 순서대로 눌러 번호를 매기세요. 누른 사건을 다시 누르면 번호가 빠져요.") + "</p>" +
+      "<div class='quiz-opts'>" + counts.map(function (n) {
         return "<button data-n='" + n + "'" + (n === quizCount ? " class='on'" : "") + ">" + (n ? n + "문제" : "전체") + "</button>";
       }).join("") + "</div>" +
       "<button class='btn primary' data-act='start'>시작</button></div>";
   }
 
   function startQuiz(list) {
-    quiz = { list: list, i: 0, right: 0, wrong: [], answered: false };
+    quiz = { mode: quizMode, list: list, i: 0, right: 0, wrong: [], answered: false, picks: [] };
     renderQ();
   }
 
-  function renderQ() {
-    const e = quiz.list[quiz.i], y = answerYear(e);
-    if (!quiz.choices || quiz.choicesFor !== quiz.i) { quiz.choices = makeChoices(y); quiz.choicesFor = quiz.i; }
+  function topBar() {
     const n = quiz.list.length;
-    quizEl.innerHTML =
-      "<div class='quiz-top'><span><b>" + (quiz.i + 1) + "</b> / " + n + "</span><span>정답 <b>" + quiz.right + "</b></span></div>" +
-      "<div class='quiz-bar'><i style='width:" + (quiz.i / n * 100) + "%'></i></div>" +
+    return "<div class='quiz-top'><span><b>" + (quiz.i + 1) + "</b> / " + n + "</span><span>정답 <b>" + quiz.right + "</b></span></div>" +
+      "<div class='quiz-bar'><i style='width:" + (quiz.i / n * 100) + "%'></i></div>";
+  }
+
+  function renderQ() {
+    if (quiz.mode === "order") return renderOrderQ();
+    const e = quiz.list[quiz.i], y = answerYear(e);
+    if (quiz.choicesFor !== quiz.i) { quiz.choices = makeChoices(y); quiz.choicesFor = quiz.i; }
+    quizEl.innerHTML = topBar() +
       "<p class='quiz-q'>" + esc(e.t) + "</p>" +
       "<p class='quiz-hint'>몇 년에 일어났을까?</p>" +
       "<div class='choices'>" + quiz.choices.map(function (c) {
@@ -488,24 +550,66 @@
       }).join("") + "</div><div id='quiz-after'></div>";
   }
 
+  /* 순서 배열 */
+  function renderOrderQ() {
+    const set = quiz.list[quiz.i];
+    if (quiz.shownFor !== quiz.i) { quiz.shown = shuffle(set.slice()); quiz.shownFor = quiz.i; quiz.picks = []; }
+    quizEl.innerHTML = topBar() +
+      "<p class='quiz-hint'>먼저 일어난 사건부터 차례로 누르세요</p>" +
+      "<div class='order-list'>" + quiz.shown.map(function (e, k) {
+        const n = quiz.picks.indexOf(k);
+        return "<button data-k='" + k + "'" + (n >= 0 ? " class='picked'" : "") + "><i>" + (n >= 0 ? n + 1 : "") + "</i><span>" + esc(e.t) + "</span></button>";
+      }).join("") + "</div>" +
+      "<button class='btn primary' data-act='check'" + (quiz.picks.length < 4 ? " disabled" : "") + ">확인</button>" +
+      "<div id='quiz-after'></div>";
+  }
+
+  function pickOrder(btn) {
+    if (quiz.answered) return;
+    const k = +btn.dataset.k, at = quiz.picks.indexOf(k);
+    if (at >= 0) quiz.picks.splice(at, 1); else quiz.picks.push(k);
+    renderOrderQ();
+  }
+
+  function checkOrder() {
+    if (quiz.answered || quiz.picks.length < 4) return;
+    quiz.answered = true;
+    const set = quiz.list[quiz.i];
+    const picked = quiz.picks.map(function (k) { return quiz.shown[k]; });
+    const ok = picked.every(function (e, n) { return e === set[n]; });
+    if (ok) quiz.right++; else quiz.wrong.push(set);
+    quizEl.querySelectorAll(".order-list button").forEach(function (b) {
+      b.disabled = true;
+      const k = +b.dataset.k, n = quiz.picks.indexOf(k);
+      b.classList.add(set[n] === quiz.shown[k] ? "right" : "wrong");
+    });
+    quizEl.querySelector("[data-act=check]").remove();
+    afterAnswer(ok, "<ol class='order-ans'>" + set.map(function (e) {
+      return "<li><b>" + esc(e.d) + "</b> " + esc(e.t) + "</li>";
+    }).join("") + "</ol>");
+  }
+
+  /* 연도 맞히기 */
   function answer(btn) {
     if (quiz.answered) return;
     quiz.answered = true;
-    const e = quiz.list[quiz.i], y = answerYear(e), pick = +btn.dataset.y, ok = pick === y;
+    const e = quiz.list[quiz.i], y = answerYear(e), ok = +btn.dataset.y === y;
     if (ok) quiz.right++; else quiz.wrong.push(e);
     quizEl.querySelectorAll(".choices button").forEach(function (b) {
       b.disabled = true;
-      const v = +b.dataset.y;
-      if (v === y) b.classList.add("right");
+      if (+b.dataset.y === y) b.classList.add("right");
       else if (b === btn) b.classList.add("wrong");
       else b.classList.add("dim");
     });
+    afterAnswer(ok, "<div class='dt'>" + esc(e.d) + " · " + esc(e.t) + "</div>" +
+      (e.sub.length ? "<ul>" + e.sub.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""));
+  }
+
+  function afterAnswer(ok, body) {
     const last = quiz.i === quiz.list.length - 1;
     document.getElementById("quiz-after").innerHTML =
-      "<div class='quiz-ans'><div class='r " + (ok ? "ok'>정답" : "no'>오답") + "</div>" +
-      "<div class='dt'>" + esc(e.d) + " · " + esc(e.t) + "</div>" +
-      (e.sub.length ? "<ul>" + e.sub.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
-      "</div><button class='btn primary' data-act='next'>" + (last ? "결과 보기" : "다음") + "</button>";
+      "<div class='quiz-ans'><div class='r " + (ok ? "ok'>정답" : "no'>오답") + "</div>" + body + "</div>" +
+      "<button class='btn primary' data-act='next'>" + (last ? "결과 보기" : "다음") + "</button>";
     quizEl.querySelector(".quiz-top span:last-child b").textContent = quiz.right;
   }
 
@@ -513,28 +617,45 @@
     quiz.i++; quiz.answered = false;
     if (quiz.i < quiz.list.length) { renderQ(); window.scrollTo(0, 0); return; }
     const n = quiz.list.length;
+    const wrongHTML = quiz.mode === "year"
+      ? quiz.wrong.map(function (e) { return "<div><b>" + esc(e.d) + "</b><span>" + esc(e.t) + "</span></div>"; }).join("")
+      : quiz.wrong.map(function (set) {
+          return "<ol class='order-ans'>" + set.map(function (e) { return "<li><b>" + esc(e.d) + "</b> " + esc(e.t) + "</li>"; }).join("") + "</ol>";
+        }).join("");
     quizEl.innerHTML = "<div class='quiz-end'>" +
       "<div class='quiz-score'>" + quiz.right + " / " + n + "</div>" +
       "<p class='quiz-hint'>" + (quiz.wrong.length ? "틀린 문제 " + quiz.wrong.length + "개" : "다 맞았어요!") + "</p>" +
-      (quiz.wrong.length ? "<div class='quiz-wrong'>" + quiz.wrong.map(function (e) {
-        return "<div><b>" + esc(e.d) + "</b><span>" + esc(e.t) + "</span></div>";
-      }).join("") + "</div>" : "") +
+      (quiz.wrong.length ? "<div class='quiz-wrong'>" + wrongHTML + "</div>" : "") +
       (quiz.wrong.length ? "<button class='btn primary' data-act='retry'>틀린 문제만 다시</button>" : "") +
       "<button class='btn" + (quiz.wrong.length ? "" : " primary") + "' data-act='home'>처음으로</button></div>";
     window.scrollTo(0, 0);
   }
 
   quizEl.addEventListener("click", function (ev) {
-    const opt = ev.target.closest(".quiz-opts button");
+    const modeBtn = ev.target.closest("[data-mode]");
+    if (modeBtn) { quizMode = modeBtn.dataset.mode; quizStartScreen(); return; }
+    const opt = ev.target.closest("[data-n]");
     if (opt) { quizCount = +opt.dataset.n; quizStartScreen(); return; }
     const ch = ev.target.closest(".choices button");
     if (ch) { answer(ch); return; }
+    const ob = ev.target.closest(".order-list button");
+    if (ob) { pickOrder(ob); return; }
     const act = ev.target.closest("[data-act]");
     if (!act) return;
     const a = act.dataset.act;
-    if (a === "start") { const l = shuffle(QUIZ_POOL.slice()); startQuiz(quizCount ? l.slice(0, quizCount) : l); }
+    if (a === "start") {
+      if (quizMode === "year") {
+        const l = shuffle(QUIZ_POOL.slice());
+        startQuiz(quizCount ? l.slice(0, quizCount) : l);
+      } else {
+        const sets = [];
+        for (let k = 0; k < quizCount; k++) { const s = makeOrderSet(); if (s) sets.push(s); }
+        startQuiz(sets);
+      }
+    }
+    else if (a === "check") checkOrder();
     else if (a === "next") next();
-    else if (a === "retry") startQuiz(shuffle(quiz.wrong.slice()));
+    else if (a === "retry") { quizMode = quiz.mode; startQuiz(shuffle(quiz.wrong.slice())); }
     else if (a === "home") quizStartScreen();
   });
   quizStartScreen();
