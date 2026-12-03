@@ -243,7 +243,7 @@
   }
 
   const grid = document.getElementById("year-grid");
-  let current = null;
+  const opened = new Set();   // 펼쳐 둔 연도들 (여러 개 동시에 열 수 있음)
 
   // 연도 설명에서는 연도를 빼고 월·일만 보여 준다
   function whenLabel(e, y) {
@@ -280,15 +280,15 @@
       return "<div class='decade'><h2>" + d + "0년대</h2><div class='rows'>" +
         decades[d].map(function (y) {
           if (!yearMap[y]) return "<div class='row empty'><span class='y'>" + y + "</span></div>";
-          return "<div class='row'><button data-year='" + y + "'" + (y === current ? " class='on'" : "") +
+          return "<div class='row'><button data-year='" + y + "'" + (opened.has(y) ? " class='on'" : "") +
             "><span class='y'>" + y + "</span></button></div>" +
-            (y === current ? panelHTML(y) : "");
+            (opened.has(y) ? panelHTML(y) : "");
         }).join("") + "</div></div>";
     }).join("");
   }
 
   function select(y) {
-    current = (current === y) ? null : y;
+    if (opened.has(y)) opened.delete(y); else opened.add(y);
     renderGrid();
   }
   grid.addEventListener("click", function (ev) {
