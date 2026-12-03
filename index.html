@@ -244,8 +244,7 @@
   #tbl-elect td b { display: block; }
   #tbl-elect td small.yr { display: block; font-size: 13px; font-weight: 600; color: var(--node); }
   #tbl-elect td:nth-child(2) { white-space: normal; font-weight: 400; }
-  #tbl-elect td ul { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink-soft); }
-  #tbl-elect td ul li::before { content: "- "; }
+  #tbl-elect td .cand { display: block; font-size: 13.5px; color: var(--ink-soft); }
   h2.ap { font-size: 20px; margin: 10px 0 12px; }
   .note { color: var(--ink-faint); font-size: 13px; margin-top: 30px; }
 
@@ -296,7 +295,7 @@
 
   <section class="view" id="view-appendix">
     <h2 class="ap">대선 순서</h2>
-    <table id="tbl-elect"><thead><tr><th>대 / 연도</th><th>방식 / 당선 / 특징</th></tr></thead><tbody></tbody></table>
+    <table id="tbl-elect"><thead><tr><th>대 / 연도</th><th>방식 / 후보 / 당선</th></tr></thead><tbody></tbody></table>
     <h2 class="ap">개헌 순서</h2>
     <table id="tbl-amend"><thead><tr><th>차수</th><th>연도</th><th>이름 / 내용</th></tr></thead><tbody></tbody></table>
     <h2 class="ap">경제 개발 5개년 계획</h2>
@@ -309,7 +308,7 @@
   </section>
 </div>
 
-<script src="data.js?v=1796300331"></script>
+<script src="data.js?v=1796300457"></script>
 <script>
 (function () {
   const ALL = [];
@@ -670,8 +669,9 @@
   }
   document.querySelector("#tbl-elect tbody").innerHTML = ELECTIONS.map(function (r) {
     return "<tr><td>" + esc(r[0]) + "<small class='yr'>" + esc(r[1]) + "</small></td><td>" +
-      "<small class='how'>" + esc(r[2]) + "</small><b>" + esc(r[3]) + "</b>" +
-      (r[4].length ? "<ul>" + r[4].map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+      "<small class='how'>" + esc(r[2]) + "</small>" +
+      (r[3] ? "<span class='cand'>후보: " + esc(r[3]) + "</span>" : "") +
+      "<b>" + esc(r[4]) + "</b>" +
       "</td></tr>";
   }).join("");
   fill("tbl-amend", AMENDMENTS);
