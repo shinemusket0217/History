@@ -82,8 +82,12 @@
   .panel-foot { font-size: 12px; color: var(--ink-faint); padding-top: 4px; }
 
   /* ---------- 사건 순서 (교과서 연표 스타일, 정권별로 줄 색이 바뀜) ---------- */
-  .toolbar { display: flex; align-items: center; margin-bottom: 18px; }
-  .toolbar label { font-size: 14px; color: var(--ink-soft); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    padding: 2px 0 12px; margin-bottom: 22px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toolbar label { font-size: 13.5px; color: var(--ink-soft); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 
   /* 정권 구간. 줄 색은 이름표 가로 중심(위에서 15px)에서 바뀐다.
      이름표와 위아래 원 사이 간격은 원끼리 간격과 같게 (--gap) */
@@ -138,6 +142,14 @@
   .show-sub .tl .sub { display: block; }
   .show-sub .tl > li { padding-bottom: 16px; }
 
+  /* 가리기 (외우기용): 가린 칸을 누르면 그 칸만 보임 */
+  .tl .d, .tl .k { justify-self: start; width: fit-content; }
+  .hide-year .tl .d, .hide-event .tl .t { cursor: pointer; }
+  /* 가린 칸은 길이로 답이 티 나지 않게 같은 너비 */
+  .hide-year .tl .d:not(.reveal) { color: transparent; background: #e2ddd3; width: 5.6em; overflow: hidden; }
+  .hide-event .tl .t:not(.reveal) .k { color: transparent; background: #e2ddd3; width: 11em; max-width: 100%; overflow: hidden; white-space: nowrap; }
+  .hide-event .tl .t:not(.reveal) .sub { display: none; }
+
   /* ---------- 부록 ---------- */
   /* 부록 표: 화면 양옆까지 꽉 차게, 모서리 각지게 */
   table {
@@ -191,6 +203,8 @@
   <section class="view" id="view-order">
     <div class="toolbar">
       <label><input type="checkbox" class="toggle-sub"> 세부 내용 보기</label>
+      <label><input type="checkbox" id="hide-year"> 연도 가리기</label>
+      <label><input type="checkbox" id="hide-event"> 사건 가리기</label>
     </div>
     <div id="order-list"></div>
   </section>
@@ -336,6 +350,23 @@
       "<div class='era-head'><b>" + esc(era[1]) + "</b><span>" + esc(era[2]) + "</span></div>" +
       timeline(byEra[i]) + "</div>";
   }).join("");
+
+  // 연도 가리기 / 사건 가리기: 켜고 끌 때마다 다시 모두 가림, 가린 칸을 누르면 그 칸만 보임
+  const viewOrder = document.getElementById("view-order");
+  [["hide-year", "hide-year", ".tl .d"], ["hide-event", "hide-event", ".tl .t"]].forEach(function (x) {
+    const box = document.getElementById(x[0]);
+    box.checked = false;
+    box.addEventListener("change", function () {
+      viewOrder.querySelectorAll(x[2] + ".reveal").forEach(function (el) { el.classList.remove("reveal"); });
+      viewOrder.classList.toggle(x[1], this.checked);
+    });
+  });
+  document.getElementById("order-list").addEventListener("click", function (ev) {
+    const d = ev.target.closest(".tl .d");
+    if (d && viewOrder.classList.contains("hide-year")) { d.classList.toggle("reveal"); return; }
+    const t = ev.target.closest(".tl .t");
+    if (t && viewOrder.classList.contains("hide-event")) t.classList.toggle("reveal");
+  });
 
   // 세부 내용 보기: 연도별·사건 순서 공통, 기본은 꺼짐
   const subBoxes = document.querySelectorAll(".toggle-sub");
