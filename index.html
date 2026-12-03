@@ -66,10 +66,10 @@
   .row button:hover { background: #ece9e2; }
   .row button::after { content: "⌄"; margin-left: auto; font-size: 18px; color: var(--ink-faint); line-height: 1; transform: translateY(-4px); }
   .row button.on { background: var(--black); color: #fff; }
-  .row button.on .n { color: #cfc9bf; }
   .row button.on::after { transform: rotate(180deg) translateY(-4px); color: #cfc9bf; }
   .row .y { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .row .n { font-size: 13px; color: var(--ink-faint); }
+  .row.empty { padding: 14px; }
+  .row.empty .y { color: #c9c3b8; font-weight: 600; }
 
   .panel { background: #fff; border-bottom: 1.5px solid var(--black); padding: 4px 18px 10px; }
   .ev { padding: 12px 0; border-bottom: 1px dashed var(--rule); }
@@ -236,7 +236,11 @@
   const years = Object.keys(yearMap).sort();
   years.forEach(function (y) { yearMap[y].sort(byKey); });
   const decades = {};
-  years.forEach(function (y) { (decades[y.slice(0, 3)] = decades[y.slice(0, 3)] || []).push(y); });
+  // 첫 해부터 마지막 해까지 사건 없는 연도도 모두 넣는다
+  for (let y = +years[0]; y <= +years[years.length - 1]; y++) {
+    const ys = String(y);
+    (decades[ys.slice(0, 3)] = decades[ys.slice(0, 3)] || []).push(ys);
+  }
 
   const grid = document.getElementById("year-grid");
   let current = null;
@@ -275,8 +279,9 @@
     grid.innerHTML = Object.keys(decades).sort().map(function (d) {
       return "<div class='decade'><h2>" + d + "0년대</h2><div class='rows'>" +
         decades[d].map(function (y) {
+          if (!yearMap[y]) return "<div class='row empty'><span class='y'>" + y + "</span></div>";
           return "<div class='row'><button data-year='" + y + "'" + (y === current ? " class='on'" : "") +
-            "><span class='y'>" + y + "</span><span class='n'>" + yearMap[y].length + "개 사건</span></button></div>" +
+            "><span class='y'>" + y + "</span></button></div>" +
             (y === current ? panelHTML(y) : "");
         }).join("") + "</div></div>";
     }).join("");
@@ -285,14 +290,6 @@
   function select(y) {
     current = (current === y) ? null : y;
     renderGrid();
-    if (!current) return;
-    // 누른 줄이 화면 위쪽에 오도록 맞춘다
-    const btn = grid.querySelector("button[data-year='" + y + "']");
-    const top = btn.getBoundingClientRect().top;
-    const navH = document.querySelector("nav.tabs").offsetHeight;
-    if (top < navH || top > window.innerHeight * 0.45) {
-      window.scrollBy({ top: top - navH - 8, behavior: "smooth" });
-    }
   }
   grid.addEventListener("click", function (ev) {
     const b = ev.target.closest("button[data-year]");
