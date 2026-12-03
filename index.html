@@ -132,14 +132,21 @@
   .show-sub .tl .sub { display: block; }
 
   /* ---------- 부록 ---------- */
-  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; margin: 0 0 30px; font-size: 15px; }
+  /* 부록 표: 화면 양옆까지 꽉 차게, 모서리 각지게 */
+  table {
+    width: calc(100% + 40px); margin: 0 -20px 30px;
+    border-collapse: collapse; background: #fff; font-size: 15px;
+    border-top: 1.5px solid var(--black); border-bottom: 1.5px solid var(--black);
+  }
   th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th:first-child, td:first-child { padding-left: 20px; }
+  th:last-child, td:last-child { padding-right: 20px; }
   th { background: #efece5; font-size: 13px; color: var(--ink-soft); }
   td:first-child, td:nth-child(2) { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
   h2.ap { font-size: 20px; margin: 10px 0 12px; }
   .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 16px; margin: 0 0 30px; font-size: 14px; }
   .legend div { display: flex; align-items: center; gap: 8px; }
-  .legend i { width: 22px; height: 7px; border-radius: 4px; flex: none; }
+  .legend i { width: 22px; height: 7px; flex: none; }
   .legend small { color: var(--ink-faint); font-variant-numeric: tabular-nums; }
   .note { color: var(--ink-faint); font-size: 13px; margin-top: 30px; }
 
