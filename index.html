@@ -15,7 +15,11 @@
     --node: #8a6754;        /* 동그라미 테두리 (갈색) */
     --rule: #e6e2da;
     --black: #2b2824;
+    --bg-head: #e2dccf;     /* 맨 위 제목 칸 (가장 진함) */
+    --bg-bar: #eeeae1;      /* 탭·도구 줄 (살짝 진함) */
   }
+  /* 가운데 정렬된 칸의 바탕색을 화면 양옆 끝까지 */
+  .bleed { box-shadow: 0 0 0 100vmax var(--bleed); clip-path: inset(0 -100vmax); background: var(--bleed); }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
@@ -28,7 +32,7 @@
   }
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px 80px; }
 
-  header.top { padding: 32px 0 6px; }
+  header.top { padding: 26px 0 22px; --bleed: var(--bg-head); }
   header.top h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
 
   /* 탭: 선택하면 글씨가 진해지고 아래에 선 */
@@ -36,8 +40,7 @@
     position: sticky; top: 0; z-index: 5;
     display: flex; gap: 4px;
     padding-top: 8px; margin-bottom: 20px;
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
+    --bleed: var(--bg-bar);
   }
   nav.tabs a {
     padding: 10px 14px 11px;
@@ -88,7 +91,8 @@
     border-bottom: 1px solid var(--rule);
     /* 탭처럼 내려도 위에 붙어 있게 (탭 줄 바로 아래) */
     position: sticky; top: var(--nav-h, 56px); z-index: 4;
-    background: var(--paper);
+    --bleed: var(--bg-bar);
+    border-bottom: 0;
   }
   .toolbar label { font-size: 13.5px; color: var(--ink-soft); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 
@@ -186,25 +190,25 @@
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
+  <header class="top bleed">
     <h1>한국사 현대사 연표</h1>
   </header>
 
-  <nav class="tabs">
+  <nav class="tabs bleed">
     <a href="#years" data-view="years">연도별</a>
     <a href="#order" data-view="order">사건 순서</a>
     <a href="#appendix" data-view="appendix">부록</a>
   </nav>
 
   <section class="view" id="view-years">
-    <div class="toolbar">
+    <div class="toolbar bleed">
       <label><input type="checkbox" class="toggle-sub"> 세부 내용 보기</label>
     </div>
     <div id="year-grid"></div>
   </section>
 
   <section class="view" id="view-order">
-    <div class="toolbar">
+    <div class="toolbar bleed">
       <label><input type="checkbox" class="toggle-sub"> 세부 내용 보기</label>
       <label><input type="checkbox" id="hide-year"> 연도 가리기</label>
       <label><input type="checkbox" id="hide-event"> 사건 가리기</label>
