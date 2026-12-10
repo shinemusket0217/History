@@ -319,7 +319,7 @@
   </section>
 </div>
 
-<script src="data.js?v=1796916311"></script>
+<script src="data.js?v=1796916782"></script>
 <script>
 (function () {
   const ALL = [];
@@ -521,17 +521,24 @@
     return null;
   }
 
-  // 사건 맞히기: 오답은 시기가 가까운 다른 사건 (같은 묶음의 헷갈리는 사건은 뺌)
+  // 사건 맞히기 오답: 헷갈리기 쉬운 사건 묶음(SOURCE_SIMILAR)에서 먼저 고르고, 모자라면 시기가 가까운 사건으로 채움
   const SRC_EVENTS = [];
   SOURCES.forEach(function (x) { if (!SRC_EVENTS.some(function (y) { return y.a === x.a; })) SRC_EVENTS.push(x); });
   function dayNum(k) { return Date.parse(k); }
   function makeSrcChoices(x) {
-    const others = SRC_EVENTS.filter(function (y) { return y.a !== x.a && !(x.g && y.g === x.g); })
-      .sort(function (p, q) { return Math.abs(dayNum(p.k) - dayNum(x.k)) - Math.abs(dayNum(q.k) - dayNum(x.k)); });
-    const picked = [], groups = {};
-    shuffle(others.slice(0, 8)).forEach(function (y) {
-      if (picked.length < 3 && !(y.g && groups[y.g])) { picked.push(y.a); if (y.g) groups[y.g] = 1; }
+    const banned = [x.a].concat(x.x);
+    const similar = [];
+    SOURCE_SIMILAR.forEach(function (g) {
+      if (g.indexOf(x.a) < 0) return;
+      g.forEach(function (a) { if (banned.indexOf(a) < 0 && similar.indexOf(a) < 0) similar.push(a); });
     });
+    const picked = shuffle(similar).slice(0, 3);
+    if (picked.length < 3) {
+      SRC_EVENTS.filter(function (y) { return banned.indexOf(y.a) < 0 && picked.indexOf(y.a) < 0; })
+        .sort(function (p, q) { return Math.abs(dayNum(p.k) - dayNum(x.k)) - Math.abs(dayNum(q.k) - dayNum(x.k)); })
+        .slice(0, 3 - picked.length)
+        .forEach(function (y) { picked.push(y.a); });
+    }
     return shuffle(picked.concat([x.a]));
   }
 
@@ -585,7 +592,7 @@
     const x = quiz.list[quiz.i];
     if (quiz.choicesFor !== quiz.i) { quiz.choices = makeSrcChoices(x); quiz.choicesFor = quiz.i; }
     quizEl.innerHTML = topBar() +
-      "<p class='quiz-hint'>다음 자료와 관련된 사건은?</p>" +
+      "<p class='quiz-hint'>다음 자료와 가장 관련 깊은 사건은?</p>" +
       "<div class='quiz-src'>" + x.q.map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("") + "</div>" +
       "<div class='choices txt'>" + quiz.choices.map(function (c, k) {
         return "<button data-c='" + k + "'>" + esc(c) + "</button>";
