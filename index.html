@@ -207,6 +207,15 @@
   .quiz-start, .quiz-top { margin-top: 6px; }
   .btn:disabled { opacity: .35; cursor: default; }
   .order-list { display: grid; gap: 8px; margin-bottom: 18px; }
+  .quiz-src { background: #fff; border: 1px solid var(--rule); border-left: 4px solid var(--ink-faint); padding: 14px 16px; margin: 0 0 14px; font-size: 16px; line-height: 1.65; color: var(--ink); }
+  .quiz-src p { margin: 0; }
+  .quiz-src p + p { margin-top: 6px; }
+  .choices.txt { grid-template-columns: 1fr; gap: 8px; }
+  .choices.txt button { font-size: 16px; text-align: left; padding: 13px 16px; }
+  .quiz-ans .src { font-size: 13px; color: var(--ink-faint); margin-top: 2px; }
+  .quiz-wrong div.sw { grid-template-columns: 1fr; gap: 2px; }
+  .quiz-wrong div.sw b { color: var(--ink-strong); }
+  .quiz-wrong div.sw span { font-size: 13px; color: var(--ink-faint); }
   .order-list button {
     font: inherit; font-size: 17px; text-align: left; cursor: pointer;
     display: flex; align-items: center; gap: 12px;
@@ -310,7 +319,7 @@
   </section>
 </div>
 
-<script src="data.js?v=1796374546"></script>
+<script src="data.js?v=1796916311"></script>
 <script>
 (function () {
   const ALL = [];
@@ -471,7 +480,7 @@
   const quizEl = document.getElementById("quiz");
   const MIN_Y = +years[0], MAX_Y = +years[years.length - 1];
   let quiz = null;
-  let quizMode = "year";   // year: 연도 4지선다, order: 4개 사건 순서 배열
+  let quizMode = "year";   // year: 연도 4지선다, order: 4개 사건 순서 배열, src: 자료 보고 사건 4지선다
   let quizCount = 10;
 
   function shuffle(a) {
@@ -512,18 +521,35 @@
     return null;
   }
 
+  // 사건 맞히기: 오답은 시기가 가까운 다른 사건 (같은 묶음의 헷갈리는 사건은 뺌)
+  const SRC_EVENTS = [];
+  SOURCES.forEach(function (x) { if (!SRC_EVENTS.some(function (y) { return y.a === x.a; })) SRC_EVENTS.push(x); });
+  function dayNum(k) { return Date.parse(k); }
+  function makeSrcChoices(x) {
+    const others = SRC_EVENTS.filter(function (y) { return y.a !== x.a && !(x.g && y.g === x.g); })
+      .sort(function (p, q) { return Math.abs(dayNum(p.k) - dayNum(x.k)) - Math.abs(dayNum(q.k) - dayNum(x.k)); });
+    const picked = [], groups = {};
+    shuffle(others.slice(0, 8)).forEach(function (y) {
+      if (picked.length < 3 && !(y.g && groups[y.g])) { picked.push(y.a); if (y.g) groups[y.g] = 1; }
+    });
+    return shuffle(picked.concat([x.a]));
+  }
+
   function quizStartScreen() {
     quiz = null;
-    const counts = quizMode === "year" ? [10, 20, 30, 0] : [5, 10, 20];
+    const counts = quizMode === "order" ? [5, 10, 20] : [10, 20, 30, 0];
     if (counts.indexOf(quizCount) < 0) quizCount = 10;
     quizEl.innerHTML = "<div class='quiz-start'>" +
       "<div class='quiz-opts'>" +
         "<button data-mode='year'" + (quizMode === "year" ? " class='on'" : "") + ">연도 맞히기</button>" +
         "<button data-mode='order'" + (quizMode === "order" ? " class='on'" : "") + ">순서 배열</button>" +
+        "<button data-mode='src'" + (quizMode === "src" ? " class='on'" : "") + ">사건 맞히기</button>" +
       "</div>" +
       "<p>" + (quizMode === "year"
         ? "사건을 보고 일어난 연도를 4개 중에서 고르세요. 교재에 날짜가 나온 사건 " + QUIZ_POOL.length + "개에서 무작위로 나와요."
-        : "가까운 시기의 사건 4개를 일어난 순서대로 눌러 번호를 매기세요. 누른 사건을 다시 누르면 번호가 빠져요.") + "</p>" +
+        : quizMode === "order"
+        ? "가까운 시기의 사건 4개를 일어난 순서대로 눌러 번호를 매기세요. 누른 사건을 다시 누르면 번호가 빠져요."
+        : "교과서·프린트의 글 자료를 보고 어떤 사건인지 4개 중에서 고르세요. 자료 " + SOURCES.length + "개에서 무작위로 나와요.") + "</p>" +
       "<div class='quiz-opts'>" + counts.map(function (n) {
         return "<button data-n='" + n + "'" + (n === quizCount ? " class='on'" : "") + ">" + (n ? n + "문제" : "전체") + "</button>";
       }).join("") + "</div>" +
@@ -543,6 +569,7 @@
 
   function renderQ() {
     if (quiz.mode === "order") return renderOrderQ();
+    if (quiz.mode === "src") return renderSrcQ();
     const e = quiz.list[quiz.i], y = answerYear(e);
     if (quiz.choicesFor !== quiz.i) { quiz.choices = makeChoices(y); quiz.choicesFor = quiz.i; }
     quizEl.innerHTML = topBar() +
@@ -551,6 +578,31 @@
       "<div class='choices'>" + quiz.choices.map(function (c) {
         return "<button data-y='" + c + "'>" + c + "</button>";
       }).join("") + "</div><div id='quiz-after'></div>";
+  }
+
+  /* 사건 맞히기 */
+  function renderSrcQ() {
+    const x = quiz.list[quiz.i];
+    if (quiz.choicesFor !== quiz.i) { quiz.choices = makeSrcChoices(x); quiz.choicesFor = quiz.i; }
+    quizEl.innerHTML = topBar() +
+      "<p class='quiz-hint'>다음 자료와 관련된 사건은?</p>" +
+      "<div class='quiz-src'>" + x.q.map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("") + "</div>" +
+      "<div class='choices txt'>" + quiz.choices.map(function (c, k) {
+        return "<button data-c='" + k + "'>" + esc(c) + "</button>";
+      }).join("") + "</div><div id='quiz-after'></div>";
+  }
+  function answerSrc(btn) {
+    if (quiz.answered) return;
+    quiz.answered = true;
+    const x = quiz.list[quiz.i], ok = quiz.choices[+btn.dataset.c] === x.a;
+    if (ok) quiz.right++; else quiz.wrong.push(x);
+    quizEl.querySelectorAll(".choices button").forEach(function (b) {
+      b.disabled = true;
+      if (quiz.choices[+b.dataset.c] === x.a) b.classList.add("right");
+      else if (b === btn) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+    afterAnswer(ok, "<div class='dt'>" + esc(x.a) + "</div><div class='src'>" + esc(x.src) + "</div>");
   }
 
   /* 순서 배열 */
@@ -622,6 +674,8 @@
     const n = quiz.list.length;
     const wrongHTML = quiz.mode === "year"
       ? quiz.wrong.map(function (e) { return "<div><b>" + esc(e.d) + "</b><span>" + esc(e.t) + "</span></div>"; }).join("")
+      : quiz.mode === "src"
+      ? quiz.wrong.map(function (x) { return "<div class='sw'><b>" + esc(x.a) + "</b><span>" + esc(x.src) + "</span></div>"; }).join("")
       : quiz.wrong.map(function (set) {
           return "<ol class='order-ans'>" + set.map(function (e) { return "<li><b>" + esc(e.d) + "</b> " + esc(e.t) + "</li>"; }).join("") + "</ol>";
         }).join("");
@@ -640,15 +694,15 @@
     const opt = ev.target.closest("[data-n]");
     if (opt) { quizCount = +opt.dataset.n; quizStartScreen(); return; }
     const ch = ev.target.closest(".choices button");
-    if (ch) { answer(ch); return; }
+    if (ch) { if (quiz.mode === "src") answerSrc(ch); else answer(ch); return; }
     const ob = ev.target.closest(".order-list button");
     if (ob) { pickOrder(ob); return; }
     const act = ev.target.closest("[data-act]");
     if (!act) return;
     const a = act.dataset.act;
     if (a === "start") {
-      if (quizMode === "year") {
-        const l = shuffle(QUIZ_POOL.slice());
+      if (quizMode === "year" || quizMode === "src") {
+        const l = shuffle((quizMode === "year" ? QUIZ_POOL : SOURCES).slice());
         startQuiz(quizCount ? l.slice(0, quizCount) : l);
       } else {
         const sets = [];
